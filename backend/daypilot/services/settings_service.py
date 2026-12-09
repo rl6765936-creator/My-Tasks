@@ -56,6 +56,9 @@ class SettingsService:
         changes = data.model_dump(exclude_none=True)
         city_key = changes.pop("city_key", None)
         language = changes.pop("ui_language", None)
+        name = changes.pop("name", None)
+        if name is not None:
+            user.name = name.strip()
         if city_key:
             city = self.users.city_by_key(city_key)
             if city is None:

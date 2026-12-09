@@ -46,6 +46,7 @@ def test_settings_validation_and_update(container):
     assert bad.status_code == 400 and bad.json()["code"] == "invalid"
     ok = client.patch("/api/settings", json={"daily_max_minutes": 300, "city_key": "haifa"}).json()
     assert ok["preferences"]["daily_max_minutes"] == 300 and ok["city"] == "haifa"
+    assert client.patch("/api/settings", json={"name": "  רחל "}).json()["name"] == "רחל"
     assert client.patch("/api/settings", json={"daily_max_minutes": 5}).status_code == 422
     rule = client.post("/api/settings/rules", json={"weekday": 0, "start_time": "09:00", "end_time": "14:00", "kind": "class"})
     assert rule.status_code == 200

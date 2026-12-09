@@ -200,7 +200,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   shutdown: () => request<{ ok: boolean }>("/api/system/shutdown", { method: "POST", headers: { "X-DayPilot": "1" } }),
   me: () => request<Me>("/api/me"),
-  updateSettings: (data: Partial<Me["preferences"]> & { city_key?: string; ui_language?: string }) =>
+  updateSettings: (data: Partial<Me["preferences"]> & { city_key?: string; ui_language?: string; name?: string }) =>
     request<Me>("/api/settings", { method: "PATCH", body: JSON.stringify(data) }),
   addRule: (rule: Omit<Rule, "id">) => request<{ id: number }>("/api/settings/rules", { method: "POST", body: JSON.stringify(rule) }),
   deleteRule: (id: number) => request<{ ok: boolean }>(`/api/settings/rules/${id}`, { method: "DELETE" }),

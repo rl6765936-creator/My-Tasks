@@ -132,6 +132,7 @@ class PreferencesUpdate(BaseModel):
     block_chol_hamoed: bool | None = None
     city_key: str | None = None
     ui_language: str | None = Field(default=None, pattern="^(he|en)$")
+    name: str | None = Field(default=None, max_length=80)  # לברכה במסך הבית
 
 
 # ---------- תצוגה ----------

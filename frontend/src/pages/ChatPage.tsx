@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ApprovalCard from "../components/ApprovalCard";
-import { ErrorBox } from "../components/ui";
+import { RobotAvatar, RobotHero } from "../components/Robot";
+import { IconPlus, IconTrash } from "../components/icons";
+import { ErrorBox, SourceTag } from "../components/ui";
 import { api, type Approval, type ChatMessage, type Turn } from "../lib/api";
 import { tList } from "../lib/format";
 
@@ -33,6 +35,7 @@ export default function ChatPage({ draft, onDraftUsed }: { draft: string; onDraf
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
 
   const loadThreads = () => api.threads().then(setThreads).catch(setError);
@@ -113,7 +116,8 @@ export default function ChatPage({ draft, onDraftUsed }: { draft: string; onDraf
   };
 
   const removeThread = async () => {
-    if (!threadId || !window.confirm(t("chat.confirmDelete"))) return;
+    if (!threadId) return;
+    setConfirmDelete(false);
     await api.deleteThread(threadId).catch(setError);
     setThreadId(null);
     remember(null);
@@ -121,18 +125,20 @@ export default function ChatPage({ draft, onDraftUsed }: { draft: string; onDraf
   };
 
   return (
-    <div className="flex h-[calc(100vh-6rem)] gap-4">
-      <aside className="card hidden w-56 shrink-0 flex-col gap-2 !p-3 lg:flex">
+    <div className="flex h-[calc(100vh-8rem)] gap-5 md:h-[calc(100vh-4rem)]">
+      <aside className="card hidden w-60 shrink-0 flex-col gap-2 !p-3 lg:flex">
         <button className="btn-primary w-full" onClick={() => { setThreadId(null); remember(null); }}>
-          ＋ {t("chat.newChat")}
+          <IconPlus size={18} /> {t("chat.newChat")}
         </button>
-        <div className="mt-2 px-1 text-xs font-medium text-slate-400">{t("chat.history")}</div>
-        <div className="flex flex-col gap-1 overflow-y-auto">
+        <div className="mt-3 px-2 text-xs font-medium text-ink-faint">{t("chat.history")}</div>
+        <div className="flex flex-col gap-0.5 overflow-y-auto">
           {threads.map((th) => (
             <button
               key={th.id}
               onClick={() => setThreadId(th.id)}
-              className={`truncate rounded-lg px-2 py-1.5 text-start text-sm ${th.id === threadId ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-50"}`}
+              className={`truncate rounded-xl px-3 py-2 text-start text-sm transition ${
+                th.id === threadId ? "bg-turquoise-soft font-medium text-teal-deep" : "text-ink-soft hover:bg-cream hover:text-ink"
+              }`}
               title={th.title}
             >
               {th.title || th.id}
@@ -142,23 +148,38 @@ export default function ChatPage({ draft, onDraftUsed }: { draft: string; onDraf
       </aside>
 
       <section className="card flex min-w-0 flex-1 flex-col !p-0">
-        <header className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
-          <h1 className="font-semibold text-slate-700">💬 {t("nav.chat")}</h1>
+        <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+          <div className="flex items-center gap-3">
+            <RobotAvatar size={40} />
+            <div>
+              <h1 className="font-semibold text-ink">{t("nav.chat")}</h1>
+              <p className="text-xs text-ink-faint">{t("chat.subtitle")}</p>
+            </div>
+          </div>
           {threadId && messages.length > 0 && (
-            <button className="text-xs text-slate-400 hover:text-rose-600" onClick={removeThread}>
-              🗑 {t("chat.deleteChat")}
-            </button>
+            confirmDelete ? (
+              <div className="flex items-center gap-2 text-xs">
+                <span className="text-ink-soft">{t("chat.confirmDelete")}</span>
+                <button className="btn-ghost !px-3 !py-1 !text-xs" onClick={() => setConfirmDelete(false)}>{t("tasks.cancel")}</button>
+                <button className="btn !bg-danger !px-3 !py-1 !text-xs text-white" onClick={removeThread}>{t("tasks.confirmYes")}</button>
+              </div>
+            ) : (
+              <button className="flex items-center gap-1 rounded-full p-2 text-xs text-ink-faint hover:bg-danger-soft hover:text-danger" onClick={() => setConfirmDelete(true)}>
+                <IconTrash size={16} /> <span className="hidden sm:inline">{t("chat.deleteChat")}</span>
+              </button>
+            )
           )}
         </header>
 
-        <div className="flex-1 space-y-3 overflow-y-auto p-5">
+        <div className="flex-1 space-y-4 overflow-y-auto bg-linear-to-b from-surface to-cream/40 p-5">
           {messages.length === 0 && !busy && (
             <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
-              <div className="text-4xl">🧭</div>
-              <p className="text-lg font-medium text-slate-600">{t("chat.empty")}</p>
+              <RobotHero className="h-44 w-40" />
+              <p className="text-xl font-semibold text-ink">{t("chat.empty")}</p>
+              <p className="max-w-md text-sm leading-6 text-ink-soft">{t("chat.emptyHint")}</p>
               <div className="flex flex-wrap justify-center gap-2">
                 {tList("chat.examples").map((ex) => (
-                  <button key={ex} className="btn-ghost !rounded-full !text-xs" onClick={() => send(ex)}>
+                  <button key={ex} className="rounded-full bg-surface px-4 py-2 text-sm text-ink-soft ring-1 ring-line transition hover:bg-turquoise-soft hover:text-teal-deep hover:ring-turquoise/40" onClick={() => send(ex)}>
                     {ex}
                   </button>
                 ))}
@@ -166,10 +187,13 @@ export default function ChatPage({ draft, onDraftUsed }: { draft: string; onDraf
             </div>
           )}
           {messages.map((m, i) => (
-            <div key={i} className={`fade-in flex ${m.role === "user" ? "justify-start" : "justify-end"}`}>
+            <div key={i} className={`fade-in flex items-end gap-2.5 ${m.role === "user" ? "justify-start" : "flex-row-reverse justify-start"}`}>
+              {m.role === "assistant" && <RobotAvatar size={32} />}
               <div
-                className={`max-w-[80%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-6 ${
-                  m.role === "user" ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-800"
+                className={`max-w-[78%] whitespace-pre-wrap px-4 py-2.5 text-sm leading-6 ${
+                  m.role === "user"
+                    ? "rounded-2xl rounded-ee-md bg-primary text-white shadow-(--shadow-glow)"
+                    : "rounded-2xl rounded-es-md bg-surface text-ink shadow-(--shadow-soft) ring-1 ring-line/60"
                 }`}
               >
                 {m.content}
@@ -178,9 +202,13 @@ export default function ChatPage({ draft, onDraftUsed }: { draft: string; onDraf
           ))}
           {approval && <ApprovalCard approval={approval} busy={busy} onDecide={decide} />}
           {busy && (
-            <div className="flex items-center gap-2 text-sm text-slate-500">
-              <span className="h-2 w-2 animate-bounce rounded-full bg-indigo-400" />
-              {t("chat.thinking")}
+            <div className="flex flex-row-reverse items-center justify-start gap-2.5">
+              <RobotAvatar size={32} />
+              <div className="flex items-center gap-1.5 rounded-2xl bg-surface px-4 py-3 shadow-(--shadow-soft) ring-1 ring-line/60" aria-label={t("chat.thinking")}>
+                <span className="h-2 w-2 animate-bounce rounded-full bg-turquoise [animation-delay:-0.3s]" />
+                <span className="h-2 w-2 animate-bounce rounded-full bg-turquoise [animation-delay:-0.15s]" />
+                <span className="h-2 w-2 animate-bounce rounded-full bg-turquoise" />
+              </div>
             </div>
           )}
           {error ? <ErrorBox error={error} /> : null}
@@ -188,24 +216,25 @@ export default function ChatPage({ draft, onDraftUsed }: { draft: string; onDraf
         </div>
 
         <form
-          className="flex gap-2 border-t border-slate-100 p-3"
+          className="flex items-center gap-2 border-t border-line p-3"
           onSubmit={(e) => {
             e.preventDefault();
             send(input);
           }}
         >
           <input
-            className="input flex-1"
+            className="input flex-1 !rounded-full !px-5"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={t("chat.placeholder")}
+            placeholder={approval ? t("chat.waitingApproval") : t("chat.placeholder")}
             disabled={busy || !!approval}
             maxLength={4000}
           />
-          <button className="btn-primary" disabled={busy || !!approval || !input.trim()}>
+          <button className="btn-primary !rounded-full" disabled={busy || !!approval || !input.trim()}>
             {t("chat.send")}
           </button>
         </form>
+        <div className="flex justify-center pb-2"><SourceTag kind="ai" /></div>
       </section>
     </div>
   );

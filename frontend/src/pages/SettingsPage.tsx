@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { RobotAvatar } from "../components/Robot";
+import { IconCalendar, IconCheck, IconClock, IconPlus, IconSettings, IconStar } from "../components/icons";
 import { Card, ErrorBox, Spinner } from "../components/ui";
 import { applyLanguage } from "../i18n";
 import { api, ApiError, type Me } from "../lib/api";
@@ -13,6 +15,8 @@ export default function SettingsPage() {
   const [error, setError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
   const [quitMsg, setQuitMsg] = useState("");
+  const [confirmQuit, setConfirmQuit] = useState(false);
+  const [name, setName] = useState("");
   const [prefs, setPrefs] = useState({ min_session_minutes: 60, max_session_minutes: 120, daily_max_minutes: 360 });
   const [rule, setRule] = useState({ weekday: 0, start_time: "09:00", end_time: "14:00", kind: "class", label: "" });
 
@@ -21,6 +25,7 @@ export default function SettingsPage() {
       .me()
       .then((m) => {
         setMe(m);
+        setName(m.name ?? "");
         setPrefs({
           min_session_minutes: m.preferences.min_session_minutes,
           max_session_minutes: m.preferences.max_session_minutes,
@@ -55,7 +60,7 @@ export default function SettingsPage() {
   const weekdays = tList("weekdays");
 
   const quit = async () => {
-    if (!window.confirm(t("settings.quitConfirm"))) return;
+    setConfirmQuit(false);
     try {
       await api.shutdown();
       setQuitMsg(t("settings.stopped"));
@@ -68,22 +73,30 @@ export default function SettingsPage() {
   if (quitMsg && quitMsg === t("settings.stopped")) {
     return (
       <div className="flex h-[60vh] flex-col items-center justify-center gap-3 text-center">
-        <div className="text-4xl">👋</div>
-        <p className="text-lg text-slate-600">{quitMsg}</p>
+        <RobotAvatar size={80} />
+        <p className="text-lg text-ink-soft">{quitMsg}</p>
       </div>
     );
   }
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center gap-3">
-        <h1 className="text-2xl font-bold text-slate-800">{t("settings.title")}</h1>
-        {saved && <span className="fade-in text-sm text-emerald-600">✓ {t("settings.saved")}</span>}
-      </div>
+      <header className="fade-in flex items-center gap-3">
+        <h1 className="text-3xl font-semibold tracking-tight text-ink">{t("settings.title")}</h1>
+        {saved && <span className="fade-in flex items-center gap-1 rounded-full bg-success-soft px-3 py-1 text-sm text-success"><IconCheck size={14} /> {t("settings.saved")}</span>}
+      </header>
       {error ? <ErrorBox error={error} /> : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card title={t("settings.language")} icon="🌐">
+        <Card title={t("settings.profile")} icon={<IconStar size={18} />}>
+          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); update({ name }); }}>
+            <input className="input" value={name} maxLength={80} placeholder={t("settings.namePlaceholder")} onChange={(e) => setName(e.target.value)} />
+            <button className="btn-primary shrink-0">{t("settings.save")}</button>
+          </form>
+          <p className="mt-2 text-xs text-ink-faint">{t("settings.nameHint")}</p>
+        </Card>
+
+        <Card title={t("settings.language")} icon={<IconSettings size={18} />}>
           <div className="flex gap-2">
             {(["he", "en"] as const).map((lng) => (
               <button key={lng} className={i18n.language === lng ? "btn-primary" : "btn-ghost"} onClick={() => setLanguage(lng)}>
@@ -93,8 +106,8 @@ export default function SettingsPage() {
           </div>
         </Card>
 
-        <Card title={t("settings.rest")} icon="🕯️">
-          <label className="mb-1 block text-sm text-slate-600">{t("settings.city")}</label>
+        <Card title={t("settings.rest")} icon={<IconCalendar size={18} />}>
+          <label className="mb-1 block text-sm text-ink-soft">{t("settings.city")}</label>
           <select className="input" value={me.city ?? ""} onChange={(e) => update({ city_key: e.target.value })}>
             {me.cities.map((c) => (
               <option key={c.key} value={c.key}>
@@ -102,7 +115,7 @@ export default function SettingsPage() {
               </option>
             ))}
           </select>
-          <p className="mt-3 text-sm text-slate-500">
+          <p className="mt-3 text-sm text-ink-soft">
             {t("settings.restInfo", {
               hours: me.preferences.shabbat_buffer_minutes / 60,
               cholHamoed: me.preferences.block_chol_hamoed ? t("settings.blocked") : t("settings.notBlocked"),
@@ -110,14 +123,14 @@ export default function SettingsPage() {
           </p>
         </Card>
 
-        <Card title={t("settings.sessions")} icon="⏱️">
+        <Card title={t("settings.sessions")} icon={<IconClock size={18} />}>
           <div className="grid grid-cols-3 gap-3">
             {([
               ["min_session_minutes", "settings.minSession"],
               ["max_session_minutes", "settings.maxSession"],
               ["daily_max_minutes", "settings.dailyMax"],
             ] as const).map(([key, label]) => (
-              <label key={key} className="text-xs text-slate-600">
+              <label key={key} className="text-xs text-ink-soft">
                 {t(label)}
                 <input
                   type="number"
@@ -135,10 +148,10 @@ export default function SettingsPage() {
           </button>
         </Card>
 
-        <Card title={t("settings.rules")} icon="📌">
+        <Card title={t("settings.rules")} icon={<IconPlus size={18} />}>
           <ul className="mb-4 flex flex-col gap-2">
             {me.rules.map((r) => (
-              <li key={r.id} className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-sm">
+              <li key={r.id} className="flex items-center justify-between rounded-2xl bg-cream px-4 py-2.5 text-sm">
                 <span>
                   {weekdays[r.weekday]} ·{" "}
                   <span dir="ltr">
@@ -147,13 +160,13 @@ export default function SettingsPage() {
                   · {t(`settings.kinds.${r.kind}`)}
                   {r.label ? ` · ${r.label}` : ""}
                 </span>
-                <button className="text-slate-400 hover:text-rose-600" onClick={() => api.deleteRule(r.id).then(load).catch(setError)}>
-                  ✕
+                <button className="rounded-full p-1 text-ink-faint hover:bg-danger-soft hover:text-danger" aria-label="delete" onClick={() => api.deleteRule(r.id).then(load).catch(setError)}>
+                  <IconPlus size={16} className="rotate-45" />
                 </button>
               </li>
             ))}
           </ul>
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+          <div className="grid grid-cols-2 gap-2">
             <select className="input" value={rule.weekday} onChange={(e) => setRule({ ...rule, weekday: Number(e.target.value) })}>
               {weekdays.map((w, i) => (
                 <option key={i} value={i}>
@@ -171,7 +184,7 @@ export default function SettingsPage() {
               ))}
             </select>
             <button
-              className="btn-primary"
+              className="btn-primary col-span-2"
               onClick={() =>
                 api
                   .addRule(rule)
@@ -182,15 +195,23 @@ export default function SettingsPage() {
               {t("settings.addRule")}
             </button>
           </div>
-          <p className="mt-3 text-xs text-slate-500">{t("settings.replanHint")}</p>
+          <p className="mt-3 text-xs text-ink-soft">{t("settings.replanHint")}</p>
         </Card>
 
-        <Card title={t("settings.quit")} icon="⏻">
-          <p className="mb-3 text-sm text-slate-500">{t("settings.quitInfo")}</p>
-          <button className="btn-danger" onClick={quit}>
-            {t("settings.quit")}
-          </button>
-          {quitMsg && <p className="mt-3 text-sm text-amber-700">{quitMsg}</p>}
+        <Card title={t("settings.quit")}>
+          <p className="mb-3 text-sm text-ink-soft">{t("settings.quitInfo")}</p>
+          {confirmQuit ? (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-ink-soft">{t("settings.quitConfirm")}</span>
+              <button className="btn-ghost !py-1.5" onClick={() => setConfirmQuit(false)}>{t("tasks.cancel")}</button>
+              <button className="btn !bg-danger !py-1.5 text-white" onClick={quit}>{t("settings.quit")}</button>
+            </div>
+          ) : (
+            <button className="btn-danger" onClick={() => setConfirmQuit(true)}>
+              {t("settings.quit")}
+            </button>
+          )}
+          {quitMsg && <p className="mt-3 text-sm text-warning">{quitMsg}</p>}
         </Card>
       </div>
     </div>

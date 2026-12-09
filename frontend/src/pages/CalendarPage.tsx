@@ -44,7 +44,7 @@ export default function CalendarPage() {
         start: s.start,
         end: s.end,
         title: s.task_title,
-        backgroundColor: s.status === "planned" ? color : "#94a3b8",
+        backgroundColor: s.status === "planned" ? color : "#b9bfbd",
         borderColor: color,
       });
     }
@@ -62,22 +62,25 @@ export default function CalendarPage() {
     return (
       <div className="flex flex-col items-center py-1 leading-tight">
         <span className="font-semibold">{arg.text}</span>
-        {info && <span className="text-[0.68rem] font-normal text-slate-500">{info.hebrew_date}</span>}
-        {info?.holiday && <span className="text-[0.68rem] font-medium text-violet-600">{info.holiday}</span>}
+        {info && <span className="text-[0.68rem] font-normal text-ink-faint">{info.hebrew_date}</span>}
+        {info?.holiday && <span className="text-[0.68rem] font-medium text-teal">{info.holiday}</span>}
       </div>
     );
   };
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold text-slate-800">{t("nav.calendar")}</h1>
+      <header className="fade-in">
+        <h1 className="text-3xl font-semibold tracking-tight text-ink">{t("nav.calendar")}</h1>
+        <p className="mt-1 text-ink-soft">{t("calendar.subtitle")}</p>
+      </header>
       {error ? <ErrorBox error={error} /> : null}
       <Card>
-        <div className="mb-3 flex flex-wrap gap-4 text-xs text-slate-600">
-          <Legend className="bg-indigo-500" label={t("calendar.legendSession")} />
-          <Legend className="bg-violet-200" label={t("calendar.legendRest")} />
-          <Legend className="bg-slate-200" label={t("calendar.legendBusy")} />
-          <Legend className="bg-amber-200" label={t("calendar.legendEvent")} />
+        <div className="mb-4 flex flex-wrap gap-4 text-xs text-ink-soft">
+          <Legend className="bg-teal" label={t("calendar.legendSession")} />
+          <Legend className="bg-sand-soft ring-1 ring-sand" label={t("calendar.legendRest")} />
+          <Legend className="bg-cream-deep" label={t("calendar.legendBusy")} />
+          <Legend className="bg-warning-soft ring-1 ring-sand" label={t("calendar.legendEvent")} />
         </div>
         <FullCalendar
           key={i18n.language}
@@ -109,7 +112,7 @@ export default function CalendarPage() {
 function Legend({ className, label }: { className: string; label: string }) {
   return (
     <span className="flex items-center gap-1.5">
-      <span className={`h-3 w-3 rounded ${className}`} />
+      <span className={`h-3 w-3 rounded-full ${className}`} />
       {label}
     </span>
   );

@@ -1,0 +1,45 @@
+// אייקונים בקו דק אחיד (במקום אמוג'י), כדי שהממשק ייראה עקבי ונקי.
+import type { SVGProps } from "react";
+
+type P = SVGProps<SVGSVGElement> & { size?: number };
+
+function Base({ size = 20, children, ...rest }: P) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden {...rest}>
+      {children}
+    </svg>
+  );
+}
+
+export const IconHome = (p: P) => (
+  <Base {...p}><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z" /></Base>
+);
+export const IconTasks = (p: P) => (
+  <Base {...p}><rect x="4" y="4" width="16" height="16" rx="4" /><path d="m8.5 12 2.5 2.5 4.5-5" /></Base>
+);
+export const IconAssistant = (p: P) => (
+  <Base {...p}><rect x="4" y="7" width="16" height="12" rx="5" /><path d="M12 7V4.5" /><circle cx="12" cy="3.5" r="1" />
+    <path d="M9 12.5v.5M15 12.5v.5M10 15.5c1.2.8 2.8.8 4 0" /></Base>
+);
+export const IconCalendar = (p: P) => (
+  <Base {...p}><rect x="4" y="5.5" width="16" height="14.5" rx="3.5" /><path d="M8 3.5v4M16 3.5v4M4 10h16" /></Base>
+);
+export const IconInsights = (p: P) => (
+  <Base {...p}><path d="M5 19V11M10 19V6M15 19v-5M20 19V9" /></Base>
+);
+export const IconSettings = (p: P) => (
+  <Base {...p}><circle cx="12" cy="12" r="3" />
+    <path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2-1.2L14.2 3h-4.4l-.4 2.6a7 7 0 0 0-2 1.2L5.1 5.9l-2 3.4 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2 1.2l.4 2.6h4.4l.4-2.6a7 7 0 0 0 2-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z" /></Base>
+);
+export const IconPlus = (p: P) => <Base {...p}><path d="M12 5v14M5 12h14" /></Base>;
+export const IconClock = (p: P) => <Base {...p}><circle cx="12" cy="12" r="8" /><path d="M12 8v4l2.5 2" /></Base>;
+export const IconStar = (p: P) => (
+  <Base {...p}><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8z" /></Base>
+);
+export const IconCheck = (p: P) => <Base {...p}><path d="m5 12.5 4.5 4.5L19 7.5" /></Base>;
+export const IconSparkle = (p: P) => (
+  <Base {...p}><path d="M12 4v3M12 17v3M4 12h3M17 12h3M6.5 6.5l2 2M15.5 15.5l2 2M6.5 17.5l2-2M15.5 8.5l2-2" /></Base>
+);
+export const IconArrow = (p: P) => <Base {...p}><path d="M15 6l-6 6 6 6" /></Base>; // מצביע "קדימה" ב-RTL
+export const IconFlag = (p: P) => <Base {...p}><path d="M5 20V5M5 5h11l-2 4 2 4H5" /></Base>;

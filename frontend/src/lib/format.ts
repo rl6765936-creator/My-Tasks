@@ -54,7 +54,8 @@ export function addDays(isoDate: string, n: number) {
 }
 
 // צבע קבוע לכל משימה, כדי שתזוהה בכל המסכים
-const PALETTE = ["#6366f1", "#0ea5e9", "#10b981", "#f59e0b", "#ec4899", "#8b5cf6", "#14b8a6", "#ef4444"];
+// גוונים שמתאימים לפלטת My Tasks (טורקיז, זהב, מרווה ועוד), רכים ולא ניאון
+const PALETTE = ["#398f89", "#d2b27a", "#66bdb4", "#8fb39a", "#c98f7e", "#7d9bb5", "#a99a7a", "#4f8f9e"];
 export function taskColor(taskId: number) {
   return PALETTE[taskId % PALETTE.length];
 }

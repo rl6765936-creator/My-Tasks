@@ -5,7 +5,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Navigate } from "../App";
-import { RobotAvatar, RobotHero } from "../components/Robot";
+import officeScene from "../assets/robot/robot-office.webp";
+import { RobotAvatar } from "../components/Robot";
 import { IconArrow, IconCheck, IconClock, IconFlag, IconPlus, IconStar } from "../components/icons";
 import { Card, Chip, ErrorBox, ProgressRing, SourceTag, Spinner } from "../components/ui";
 import { api, type Dashboard, type SessionItem, type TaskView } from "../lib/api";
@@ -101,19 +102,23 @@ export default function DashboardPage({ navigate }: { navigate: Navigate }) {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* ---------- פתיחה: ברכה, תאריך, והרובוט ---------- */}
-      <section className="fade-in relative overflow-hidden rounded-[2rem] bg-linear-to-bl from-mint-soft via-surface to-cream p-6 shadow-(--shadow-soft) ring-1 ring-line/60 md:p-8">
-        <div className="pointer-events-none absolute -top-24 -end-20 h-72 w-72 rounded-full bg-turquoise/10 blur-2xl" />
-        <div className="relative flex items-center gap-6">
-          <div className="min-w-0 flex-1">
+      {/* ---------- פתיחה: ברכה, תאריך, והרובוט במשרד ---------- */}
+      <section className="fade-in relative overflow-hidden rounded-[2rem] bg-[#f4eae0] shadow-(--shadow-soft) ring-1 ring-line/60">
+        {/* תמונת הסצנה: בטלפון כבאנר עליון, במסך רחב ממלאת את צד הכרטיס ונמסה לתוך הטקסט */}
+        <div className="relative h-44 sm:h-56 lg:absolute lg:inset-y-0 lg:end-0 lg:h-auto lg:w-[52%]">
+          <img src={officeScene} alt="" className="h-full w-full object-cover object-[58%_38%]" draggable={false} />
+          <div className="absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-[#f4eae0] to-transparent lg:hidden" />
+          <div className="absolute inset-y-0 start-0 hidden w-48 bg-linear-to-l from-[#f4eae0] to-transparent ltr:bg-linear-to-r lg:block" />
+        </div>
+        <div className="relative flex lg:min-h-80">
+          <div className="relative z-10 min-w-0 flex-1 p-6 md:p-8 lg:max-w-[50%]">
             <p className="text-sm text-ink-soft">
               {fmtDate(dash.today)} · {dash.hebrew_date_tonight ? t("dashboard.tonight", { date: dash.hebrew_date_tonight }) : dash.hebrew_date}
             </p>
             <h1 className="mt-1 flex items-center gap-3 text-3xl font-semibold tracking-tight text-ink md:text-4xl">
-              <span className="sm:hidden"><RobotAvatar size={44} /></span>
               {t(`dashboard.greeting.${greetingKey()}`)}{name ? `, ${name}` : ""}
             </h1>
-            <div className="mt-5 max-w-xl rounded-2xl rounded-ss-md bg-surface/90 px-4 py-3 text-[0.95rem] leading-7 text-ink shadow-(--shadow-soft) ring-1 ring-line/60">
+            <div className="mt-5 max-w-xl rounded-2xl rounded-ss-md bg-surface px-4 py-3 text-[0.95rem] leading-7 text-ink shadow-(--shadow-soft) ring-1 ring-line/60">
               {summary}
               {nearest && (
                 <span className="text-ink-soft"> {t("dashboard.summaryDeadline", { title: nearest.title, when: relDay(t, nearest.deadline!) })}</span>
@@ -125,7 +130,6 @@ export default function DashboardPage({ navigate }: { navigate: Navigate }) {
               <IconArrow size={16} className="ltr:rotate-180" />
             </button>
           </div>
-          <RobotHero mirrored className="hidden h-56 w-48 shrink-0 sm:block md:h-64 md:w-56" />
         </div>
       </section>
 

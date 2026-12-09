@@ -2,7 +2,7 @@ import heLocale from "@fullcalendar/core/locales/he";
 import type { DatesSetArg, DayHeaderContentArg, EventInput } from "@fullcalendar/core";
 import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Card, ErrorBox } from "../components/ui";
 import { api, type CalendarData } from "../lib/api";
@@ -14,9 +14,14 @@ export default function CalendarPage() {
   const [error, setError] = useState<unknown>(null);
   const he = i18n.language === "he";
 
+  // FullCalendar קורא ל-datesSet גם כשהאפשרויות שלו מתעדכנות, ולא רק כשהטווח משתנה.
+  // בלי הבדיקה הזו כל טעינה גרמה לרינדור, שגרם ל-datesSet ולטעינה נוספת, בלולאה.
+  const lastRange = useRef("");
   const onDates = useCallback((arg: DatesSetArg) => {
     const start = arg.startStr.slice(0, 10);
     const end = addDays(arg.endStr.slice(0, 10), -1);
+    if (lastRange.current === `${start}/${end}`) return;
+    lastRange.current = `${start}/${end}`;
     setError(null);
     api.calendar(start, end).then(setData).catch(setError);
   }, []);
@@ -44,6 +49,11 @@ export default function CalendarPage() {
       });
     }
   }
+  const headerToolbar = useMemo(() => ({ start: "prev,next today", center: "title", end: "timeGridWeek,timeGridDay" }), []);
+  const buttonText = useMemo(
+    () => ({ today: t("calendar.today"), week: t("calendar.week"), day: t("calendar.day") }),
+    [t],
+  );
   const dayInfo = new Map(data?.days.map((d) => [d.date, d]) ?? []);
 
   const renderHeader = (arg: DayHeaderContentArg) => {
@@ -77,8 +87,8 @@ export default function CalendarPage() {
           locale={he ? "he" : "en"}
           direction={he ? "rtl" : "ltr"}
           firstDay={0}
-          headerToolbar={{ start: "prev,next today", center: "title", end: "timeGridWeek,timeGridDay" }}
-          buttonText={{ today: t("calendar.today"), week: t("calendar.week"), day: t("calendar.day") }}
+          headerToolbar={headerToolbar}
+          buttonText={buttonText}
           slotMinTime="07:00:00"
           slotMaxTime="23:30:00"
           allDaySlot={false}

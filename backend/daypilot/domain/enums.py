@@ -16,6 +16,37 @@ class WorkStyle(StrEnum):
     EXAM = "exam"  # לימוד למבחן: מתחיל בקטן ועולה, ימים מלאים ממש לפני המבחן
 
 
+class TaskCategory(StrEnum):
+    WORK = "work"  # עבודה
+    STUDIES = "studies"  # לימודים
+    PERSONAL = "personal"  # אישי
+    HOME = "home"  # בית
+    ERRANDS = "errands"  # סידורים
+    OTHER = "other"  # אחר
+
+
+class Priority(StrEnum):
+    """ארבע רמות עדיפות לממשק. במסד נשמרת חשיבות 1-5 (importance), שמנוע השיבוץ משתמש בה."""
+
+    URGENT = "urgent"  # דחוף
+    IMPORTANT = "important"  # חשוב
+    NORMAL = "normal"  # רגיל
+    LOW = "low"  # עדיפות נמוכה
+
+
+PRIORITY_TO_IMPORTANCE = {Priority.URGENT: 5, Priority.IMPORTANT: 4, Priority.NORMAL: 3, Priority.LOW: 2}
+
+
+def priority_of(importance: int) -> Priority:
+    if importance >= 5:
+        return Priority.URGENT
+    if importance == 4:
+        return Priority.IMPORTANT
+    if importance == 3:
+        return Priority.NORMAL
+    return Priority.LOW
+
+
 class TaskStatus(StrEnum):
     ACTIVE = "active"
     DONE = "done"

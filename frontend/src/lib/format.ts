@@ -63,3 +63,27 @@ export function taskColor(taskId: number) {
 export function fmtShortDayOf(isoDateTime: string) {
   return new Intl.DateTimeFormat(locale(), { weekday: "short", day: "numeric", timeZone: TZ }).format(new Date(isoDateTime));
 }
+
+/** תאריך ושעה בשעון ישראל ("2026-12-10", "18:00") → ISO עם ההפרש הנכון מ-UTC (כולל שעון קיץ). */
+export function israelIso(date: string, time = "23:59") {
+  const guess = new Date(`${date}T${time}:00Z`);
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: TZ, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+    }).formatToParts(guess).map((p) => [p.type, p.value]),
+  );
+  const asLocal = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute);
+  const offset = Math.round((asLocal - guess.getTime()) / 60000);
+  const sign = offset >= 0 ? "+" : "-";
+  const abs = Math.abs(offset);
+  return `${date}T${time}:00${sign}${String(Math.floor(abs / 60)).padStart(2, "0")}:${String(abs % 60).padStart(2, "0")}`;
+}
+
+/** ISO → { date, time } בשעון ישראל, לטפסים. */
+export function israelParts(iso: string) {
+  const d = new Date(iso);
+  return {
+    date: new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d),
+    time: new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d),
+  };
+}

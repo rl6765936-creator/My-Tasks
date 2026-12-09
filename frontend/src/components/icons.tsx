@@ -43,3 +43,8 @@ export const IconSparkle = (p: P) => (
 );
 export const IconArrow = (p: P) => <Base {...p}><path d="M15 6l-6 6 6 6" /></Base>; // מצביע "קדימה" ב-RTL
 export const IconFlag = (p: P) => <Base {...p}><path d="M5 20V5M5 5h11l-2 4 2 4H5" /></Base>;
+export const IconEdit = (p: P) => <Base {...p}><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></Base>;
+export const IconTrash = (p: P) => (
+  <Base {...p}><path d="M5 7h14M10 7V5h4v2M7 7l1 12a1.5 1.5 0 0 0 1.5 1.4h5A1.5 1.5 0 0 0 16 19l1-12" /></Base>
+);
+export const IconRepeat = (p: P) => <Base {...p}><path d="M5 10a6 6 0 0 1 10.5-4M19 14a6 6 0 0 1-10.5 4" /><path d="M15 3v3.5h-3.5M9 21v-3.5h3.5" /></Base>;

@@ -18,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 
 from daypilot.agent.runner import PendingApprovalError
 from daypilot.api.deps import AppState
-from daypilot.api.routes import chat, views
+from daypilot.api.routes import chat, tasks, views
 from daypilot.config import PROJECT_ROOT
 from daypilot.container import AppContainer
 from daypilot.services.errors import DayPilotError, NotFoundError, StaleProposalError
@@ -54,6 +54,7 @@ def create_app(container: AppContainer | None = None, runner_factory=None) -> Fa
 
     app.include_router(views.router)
     app.include_router(chat.router)
+    app.include_router(tasks.router)
 
     @app.post("/api/system/shutdown", include_in_schema=False)
     def shutdown(request: Request):

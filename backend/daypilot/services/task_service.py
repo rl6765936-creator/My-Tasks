@@ -13,8 +13,8 @@ from sqlalchemy.orm import Session
 
 from daypilot.db.models import ProgressLog, Task
 from daypilot.db.repositories.tasks import ProgressRepository, SessionRepository, TaskRepository
-from daypilot.domain.enums import SessionStatus, TaskStatus, TaskType, WorkStyle
-from daypilot.domain.schemas import ProgressReport, TaskCreate, TaskDetailsUpdate, TaskView
+from daypilot.domain.enums import SessionStatus, TaskCategory, TaskStatus, TaskType, WorkStyle, priority_of
+from daypilot.domain.schemas import ProgressReport, TaskCreate, TaskDetailsUpdate, TaskManualUpdate, TaskView
 from daypilot.services.errors import NotFoundError, ValidationError
 from daypilot.utils.clock import Clock
 
@@ -41,6 +41,7 @@ class TaskService:
             status=TaskStatus.ACTIVE,
             importance=data.importance,
             work_style=data.work_style,
+            category=data.category,
             deadline=data.deadline,
             estimated_minutes=data.estimated_minutes,
             remaining_minutes=data.estimated_minutes,
@@ -81,6 +82,9 @@ class TaskService:
             task_type=task.task_type,
             status=task.status,
             importance=task.importance,
+            priority=priority_of(task.importance),
+            category=task.category or TaskCategory.OTHER,
+            description=task.description or "",
             work_style=task.work_style or WorkStyle.ASSIGNMENT,
             deadline=task.deadline,
             estimated_minutes=task.estimated_minutes,
@@ -89,6 +93,10 @@ class TaskService:
             done_minutes=done,
             postponed_count=task.postponed_count,
             recurrence_rule=task.recurrence_rule,
+            occurrence_time=task.occurrence_time,
+            occurrence_minutes=task.occurrence_minutes,
+            is_overdue=bool(task.status == TaskStatus.ACTIVE and task.deadline is not None and task.deadline < now),
+            completed_at=task.completed_at,
             assumptions=list(task.assumptions or []),
         )
 
@@ -101,6 +109,62 @@ class TaskService:
             raise ValidationError("nothing to update")
         for key, value in changes.items():
             setattr(task, key, value)
+        task.updated_at = self.clock.now()
+        return task
+
+    # ---------- פעולות ידניות מהממשק (המשתמשת עצמה מבצעת אותן) ----------
+
+    def future_planned_sessions(self, user_id: int, task_id: int) -> int:
+        now = self.clock.now()
+        return sum(1 for r in self.sessions.for_task(user_id, task_id) if r.status == SessionStatus.PLANNED and r.start >= now)
+
+    def update_manual(self, user_id: int, task_id: int, data: TaskManualUpdate) -> Task:
+        task = self.get(user_id, task_id)
+        changes = data.model_dump(exclude_unset=True)
+        if not changes:
+            raise ValidationError("nothing to update")
+        planning = {k: changes.pop(k) for k in ("deadline", "estimated_minutes") if k in changes}
+        if planning:
+            if task.task_type != TaskType.SCHEDULED:
+                raise ValidationError("deadline and duration apply only to tasks with a deadline")
+            new_deadline = planning.get("deadline", task.deadline)
+            new_estimate = planning.get("estimated_minutes", task.estimated_minutes)
+            if new_deadline is None or new_estimate is None:
+                raise ValidationError("a task with a deadline needs both deadline and estimated_minutes")
+            moved = new_deadline != task.deadline or new_estimate != task.estimated_minutes
+            if moved and self.future_planned_sessions(user_id, task_id):
+                raise ValidationError(
+                    "task has planned sessions; ask the assistant to change its deadline or duration",
+                    reason="has_planned_sessions",
+                )
+            if new_deadline != task.deadline:
+                if new_deadline <= self.clock.now():
+                    raise ValidationError("deadline is in the past", deadline=new_deadline.isoformat())
+                if task.deadline and new_deadline > task.deadline:
+                    task.postponed_count += 1
+                task.deadline = new_deadline
+            if new_estimate != task.estimated_minutes:
+                done = (task.estimated_minutes or 0) - (task.remaining_minutes or 0)
+                task.estimated_minutes = new_estimate
+                task.remaining_minutes = max(0, new_estimate - done)
+        for key, value in changes.items():
+            if value is None and key in ("title", "importance", "work_style", "category"):
+                continue
+            setattr(task, key, value if value is not None else "")
+        task.updated_at = self.clock.now()
+        return task
+
+    def delete(self, user_id: int, task_id: int) -> None:
+        """מחיקה ידנית: המשימה, המפגשים שלה וההיסטוריה שלה נמחקים."""
+        task = self.get(user_id, task_id)
+        self.tasks.delete(task)
+
+    def reopen(self, user_id: int, task_id: int) -> Task:
+        task = self.get(user_id, task_id)
+        if task.status == TaskStatus.ACTIVE:
+            return task
+        task.status = TaskStatus.ACTIVE
+        task.completed_at = None
         task.updated_at = self.clock.now()
         return task
 

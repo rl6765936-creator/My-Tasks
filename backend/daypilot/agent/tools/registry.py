@@ -21,7 +21,7 @@ from langgraph.prebuilt import InjectedState
 from daypilot.agent.dates import parse_date, parse_local_datetime, resolve_hebrew
 from daypilot.agent.tools.common import dumps, error, safe_tool
 from daypilot.container import AppContainer
-from daypilot.domain.enums import AvailabilityKind, ExceptionKind, SessionStatus, TaskType, WorkStyle
+from daypilot.domain.enums import AvailabilityKind, ExceptionKind, SessionStatus, TaskCategory, TaskType, WorkStyle
 from daypilot.domain.intervals import Interval, subtract, total_minutes
 from daypilot.domain.schemas import (
     DateExceptionIn,
@@ -191,6 +191,7 @@ def build_tools(container: AppContainer) -> list[BaseTool]:
         estimated_minutes: int | None = None,
         importance: int = 3,
         work_style: Literal["assignment", "exam"] = "assignment",
+        category: Literal["work", "studies", "personal", "home", "errands", "other"] = "other",
         description: str = "",
         recurrence_rule: str | None = None,
         occurrence_time: str | None = None,
@@ -203,6 +204,8 @@ def build_tools(container: AppContainer) -> list[BaseTool]:
         for a fixed event and/or prep_minutes of work before each occurrence. importance 1-5.
         work_style (scheduled tasks): exam = studying for an exam/test/quiz (ramps up, full day right before);
         assignment = homework, paper, project, presentation, reading or any other work (kept to as few days as possible).
+        category: work, studies, personal, home, errands (shopping, appointments, chores outside) or other.
+        importance: 5 urgent, 4 important, 3 normal, 2 low priority.
         Put defaults you chose in assumptions. The task is NOT scheduled yet: call propose_schedule afterwards."""
         notes = list(assumptions or [])
         parsed_deadline = None
@@ -221,7 +224,7 @@ def build_tools(container: AppContainer) -> list[BaseTool]:
         data = TaskCreate(
             title=title, task_type=TaskType(task_type), description=description, deadline=parsed_deadline,
             estimated_minutes=estimated_minutes, importance=importance, work_style=WorkStyle(work_style),
-            recurrence_rule=recurrence_rule,
+            category=TaskCategory(category), recurrence_rule=recurrence_rule,
             occurrence_time=occ_time, occurrence_minutes=occurrence_minutes, prep_minutes=prep_minutes,
             assumptions=notes,
         )
@@ -238,8 +241,9 @@ def build_tools(container: AppContainer) -> list[BaseTool]:
         description: str | None = None,
         importance: int | None = None,
         work_style: Literal["assignment", "exam"] | None = None,
+        category: Literal["work", "studies", "personal", "home", "errands", "other"] | None = None,
     ) -> str:
-        """Update a task's title, description, importance (1-5) or work_style. Does not change the schedule:
+        """Update a task's title, description, importance (1-5), category or work_style. Does not change the schedule:
         a new work_style applies to the next proposal."""
         with container.unit() as svc:
             task = svc.tasks.update_details(
@@ -248,6 +252,7 @@ def build_tools(container: AppContainer) -> list[BaseTool]:
                 TaskDetailsUpdate(
                     title=title, description=description, importance=importance,
                     work_style=WorkStyle(work_style) if work_style else None,
+                    category=TaskCategory(category) if category else None,
                 ),
             )
             return dumps({"ok": True, "task": svc.tasks.view(task).model_dump()})

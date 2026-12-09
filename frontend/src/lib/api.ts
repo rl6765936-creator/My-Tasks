@@ -2,12 +2,24 @@
 
 export type TaskType = "scheduled" | "open" | "recurring";
 
+export type Priority = "urgent" | "important" | "normal" | "low";
+export type Category = "work" | "studies" | "personal" | "home" | "errands" | "other";
+export const PRIORITIES: Priority[] = ["urgent", "important", "normal", "low"];
+export const CATEGORIES: Category[] = ["work", "studies", "personal", "home", "errands", "other"];
+
 export interface TaskView {
   id: number;
   title: string;
   task_type: TaskType;
   status: "active" | "done" | "cancelled";
   importance: number;
+  priority: Priority;
+  category: Category;
+  description: string;
+  occurrence_time: string | null;
+  occurrence_minutes: number | null;
+  is_overdue: boolean;
+  completed_at: string | null;
   work_style: "assignment" | "exam";
   deadline: string | null;
   estimated_minutes: number | null;
@@ -85,6 +97,22 @@ export interface Progress {
     postponed_count: number;
   }[];
   tasks_completed: number;
+}
+
+/** שדות לטופס יצירה ועריכה ידנית. */
+export interface TaskInput {
+  title?: string;
+  task_type?: TaskType;
+  description?: string;
+  deadline?: string | null;
+  estimated_minutes?: number | null;
+  priority?: Priority;
+  category?: Category;
+  work_style?: "assignment" | "exam";
+  recurrence_rule?: string;
+  recurrence_start?: string;
+  occurrence_time?: string;
+  occurrence_minutes?: number;
 }
 
 export interface Rule {
@@ -177,6 +205,12 @@ export const api = {
   addRule: (rule: Omit<Rule, "id">) => request<{ id: number }>("/api/settings/rules", { method: "POST", body: JSON.stringify(rule) }),
   deleteRule: (id: number) => request<{ ok: boolean }>(`/api/settings/rules/${id}`, { method: "DELETE" }),
   tasks: (includeDone = false) => request<TaskView[]>(`/api/tasks?include_done=${includeDone}`),
+  createTask: (data: TaskInput) => request<TaskView>("/api/tasks", { method: "POST", body: JSON.stringify(data) }),
+  updateTask: (id: number, data: TaskInput) =>
+    request<TaskView>(`/api/tasks/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+  completeTask: (id: number) => request<TaskView>(`/api/tasks/${id}/complete`, { method: "POST" }),
+  reopenTask: (id: number) => request<TaskView>(`/api/tasks/${id}/reopen`, { method: "POST" }),
+  deleteTask: (id: number) => request<{ ok: boolean }>(`/api/tasks/${id}`, { method: "DELETE" }),
   calendar: (start: string, end: string) => request<CalendarData>(`/api/calendar?start=${start}&end=${end}`),
   dashboard: () => request<Dashboard>("/api/dashboard"),
   progress: (days = 14) => request<Progress>(`/api/progress?days=${days}`),

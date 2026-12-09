@@ -89,6 +89,9 @@ const he = {
     doneLabel: "בוצע", plannedLabel: "משובץ", remainingLabel: "נשאר", noData: "עוד אין דיווחי התקדמות. אפשר לדווח בצ'אט.",
   },
   settings: {
+    oneTime: "שינויים חד-פעמיים", oneTimeEmpty: "אין שינויים חד-פעמיים קרובים.",
+    oneTimeBlocked: "תפוסה", oneTimeFree: "פנויה (למשל שיעור שבוטל)", wholeDay: "כל היום", oneTimeLabel: "תיאור (לא חובה)",
+    oneTimeHint: "שינוי ליום אחד בלבד. השעות הקבועות לא משתנות. אפשר גם לבקש מהעוזר.",
     title: "הגדרות", profile: "איך לפנות אלייך?", namePlaceholder: "השם שלך", nameHint: "השם יופיע בברכה במסך הבית.", language: "שפה", city: "עיר (לזמני שבת וחג)", sessions: "מפגשי עבודה",
     minSession: "מפגש קצר ביותר (דקות)", maxSession: "מפגש ארוך ביותר (דקות)", dailyMax: "תקרה יומית (דקות)",
     save: "שמירה", saved: "נשמר", rules: "שעות קבועות", addRule: "הוספה", weekday: "יום", from: "משעה", to: "עד שעה",
@@ -190,6 +193,9 @@ const en: typeof he = {
     doneLabel: "Done", plannedLabel: "Scheduled", remainingLabel: "Remaining", noData: "No progress yet. Report it in the chat.",
   },
   settings: {
+    oneTime: "One-time changes", oneTimeEmpty: "No upcoming one-time changes.",
+    oneTimeBlocked: "Busy", oneTimeFree: "Free (e.g. a cancelled class)", wholeDay: "All day", oneTimeLabel: "Label (optional)",
+    oneTimeHint: "Applies to that day only; fixed hours stay the same. You can also ask the assistant.",
     title: "Settings", profile: "What should we call you?", namePlaceholder: "Your name", nameHint: "Shown in the greeting on the home screen.", language: "Language", city: "City (for Shabbat and holiday times)", sessions: "Work sessions",
     minSession: "Shortest session (minutes)", maxSession: "Longest session (minutes)", dailyMax: "Daily limit (minutes)",
     save: "Save", saved: "Saved", rules: "Fixed hours", addRule: "Add", weekday: "Day", from: "From", to: "To",

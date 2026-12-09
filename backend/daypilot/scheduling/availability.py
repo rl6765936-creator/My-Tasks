@@ -72,7 +72,8 @@ def compute_availability(
 ) -> Availability:
     has_active_rules = any(r.kind == AvailabilityKind.ACTIVE_HOURS for r in rules)
     active: list[Interval] = []
-    busy: list[Interval] = list(blocked)
+    busy: list[Interval] = list(blocked)  # שבתות וחגים: חריג חד-פעמי לא פותח אותם
+    rule_busy: list[Interval] = []  # לימודים, עבודה והתחייבויות קבועות
     preferred: list[Interval] = []
 
     day = first_day
@@ -83,12 +84,13 @@ def compute_availability(
             active += [_window(day, r.start, r.end, tz_name) for r in todays if r.kind == AvailabilityKind.ACTIVE_HOURS]
         else:
             active.append(_window(day, DEFAULT_ACTIVE_START, DEFAULT_ACTIVE_END, tz_name))
-        busy += [_window(day, r.start, r.end, tz_name) for r in todays if r.kind.is_busy]
+        rule_busy += [_window(day, r.start, r.end, tz_name) for r in todays if r.kind.is_busy]
         preferred += [
             _window(day, r.start, r.end, tz_name) for r in todays if r.kind == AvailabilityKind.PREFERRED_STUDY
         ]
         day += timedelta(days=1)
 
+    freed: list[Interval] = []
     for ex in exceptions:
         if not (first_day <= ex.day <= last_day):
             continue
@@ -100,7 +102,10 @@ def compute_availability(
         if ex.kind == ExceptionKind.BLOCKED:
             busy.append(window)
         else:
+            # פנויה באותו יום: גם מעבר לשעות הפעילות, וגם במקום שעה קבועה שבוטלה (למשל שיעור שבוטל)
             active.append(window)
+            freed.append(window)
+    busy += subtract(normalize(rule_busy), normalize(freed)) if freed else rule_busy
 
     horizon = Interval(
         max(now, local_datetime(first_day, time(0), tz_name)),

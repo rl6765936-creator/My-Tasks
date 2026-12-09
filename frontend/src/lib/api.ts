@@ -138,6 +138,17 @@ export interface Me {
     block_chol_hamoed: boolean;
   };
   rules: Rule[];
+  exceptions: DateExceptionItem[];
+}
+
+/** שינוי חד-פעמי ביום מסוים: blocked = תפוסה, extra_available = פנויה (גם במקום שעה קבועה שבוטלה). */
+export interface DateExceptionItem {
+  id: number;
+  day: string;
+  start_time: string | null;
+  end_time: string | null;
+  kind: "blocked" | "extra_available";
+  label: string;
 }
 
 export interface Approval {
@@ -203,6 +214,9 @@ export const api = {
   updateSettings: (data: Partial<Me["preferences"]> & { city_key?: string; ui_language?: string; name?: string }) =>
     request<Me>("/api/settings", { method: "PATCH", body: JSON.stringify(data) }),
   addRule: (rule: Omit<Rule, "id">) => request<{ id: number }>("/api/settings/rules", { method: "POST", body: JSON.stringify(rule) }),
+  addException: (ex: Omit<DateExceptionItem, "id">) =>
+    request<{ id: number }>("/api/settings/exceptions", { method: "POST", body: JSON.stringify(ex) }),
+  deleteException: (id: number) => request<{ ok: boolean }>(`/api/settings/exceptions/${id}`, { method: "DELETE" }),
   deleteRule: (id: number) => request<{ ok: boolean }>(`/api/settings/rules/${id}`, { method: "DELETE" }),
   tasks: (includeDone = false) => request<TaskView[]>(`/api/tasks?include_done=${includeDone}`),
   createTask: (data: TaskInput) => request<TaskView>("/api/tasks", { method: "POST", body: JSON.stringify(data) }),

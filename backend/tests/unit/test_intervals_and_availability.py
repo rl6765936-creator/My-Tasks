@@ -107,3 +107,20 @@ def test_slots_across_dst_change_keep_30_minutes():
     assert all((s.end - s.start) == timedelta(minutes=30) for s in slots)
     # שעה אחת "נעלמה": 4 שעות שעון קיר הן 3 שעות אמיתיות = 6 משבצות
     assert len(slots) == 6
+
+
+def test_one_time_free_exception_cancels_fixed_class_on_that_day_only():
+    """שיעור קבוע שבוטל ביום אחד: באותו יום הזמן פנוי, בשבוע שאחריו השיעור חוסם כרגיל."""
+    rules = [WeeklyRule(0, time(9), time(13), AvailabilityKind.CLASS)]
+    next_sunday = SUNDAY + timedelta(days=7)
+    exceptions = [DateException(SUNDAY, ExceptionKind.EXTRA_AVAILABLE, time(9), time(13))]
+    av = compute_availability(SUNDAY, next_sunday, rules, exceptions, [], L(SUNDAY, 0), TZ)
+    assert Interval(L(SUNDAY, 8), L(SUNDAY, 22)) in av.free
+    assert Interval(L(next_sunday, 9), L(next_sunday, 13)) in av.busy
+
+
+def test_free_exception_does_not_open_shabbat():
+    blocked = [Interval(L(SUNDAY, 10), L(SUNDAY, 12))]  # כמו חסימת שבת/חג
+    exceptions = [DateException(SUNDAY, ExceptionKind.EXTRA_AVAILABLE)]
+    av = compute_availability(SUNDAY, SUNDAY, [], exceptions, blocked, L(SUNDAY, 0), TZ)
+    assert Interval(L(SUNDAY, 10), L(SUNDAY, 12)) in av.busy

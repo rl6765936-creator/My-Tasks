@@ -16,7 +16,7 @@ from daypilot.db.models import User
 from daypilot.db.repositories.tasks import ProgressRepository, SessionRepository, TaskRepository
 from daypilot.db.repositories.users import UserRepository
 from daypilot.domain.enums import AvailabilityKind, ExceptionKind, SessionStatus, TaskStatus, TaskType
-from daypilot.domain.intervals import Interval
+from daypilot.domain.intervals import Interval, normalize, subtract
 from daypilot.jewish_calendar.calendar import day_info
 from daypilot.services.recurrence import expand_occurrences
 from daypilot.services.schedule_service import RestTimeProvider
@@ -70,6 +70,15 @@ class ViewsService:
         for iv in self.rest_provider_for(user).blocked_intervals(first, last):
             label = self._rest_label(iv, tz)
             blocks.append({"start": iv.start, "end": iv.end, "kind": "rest", "label": label})
+        exceptions = self.users.exceptions(user_id, first, last)
+        # שעות קבועות שבוטלו ביום מסוים (חריג "פנויה") לא מוצגות כתפוסות באותו יום
+        freed = normalize([
+            Interval(
+                local_datetime(ex.day, ex.start_time or time(0), tz),
+                local_datetime(ex.day, ex.end_time, tz) if ex.end_time else local_datetime(ex.day + timedelta(days=1), time(0), tz),
+            )
+            for ex in exceptions if ExceptionKind(ex.kind) == ExceptionKind.EXTRA_AVAILABLE
+        ])
         for r in self.users.rules(user_id):
             kind = AvailabilityKind(r.kind)
             if not kind.is_busy:
@@ -79,9 +88,11 @@ class ViewsService:
                 if (d.weekday() + 1) % 7 == r.weekday:
                     s = local_datetime(d, r.start_time, tz)
                     e = local_datetime(d if r.end_time > r.start_time else d + timedelta(days=1), r.end_time, tz)
-                    blocks.append({"start": s, "end": e, "kind": kind.value, "label": r.label or RULE_LABELS.get(kind, "")})
+                    for piece in subtract([Interval(s, e)], freed) if freed else [Interval(s, e)]:
+                        blocks.append({"start": piece.start, "end": piece.end, "kind": kind.value,
+                                       "label": r.label or RULE_LABELS.get(kind, "")})
                 d += timedelta(days=1)
-        for ex in self.users.exceptions(user_id, first, last):
+        for ex in exceptions:
             if ExceptionKind(ex.kind) != ExceptionKind.BLOCKED:
                 continue
             s = local_datetime(ex.day, ex.start_time or time(0), tz)

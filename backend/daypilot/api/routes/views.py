@@ -42,6 +42,12 @@ def me(app: AppState = Depends(state)) -> dict:
                 "shabbat_buffer_minutes": prefs.shabbat_buffer_minutes,
                 "block_chol_hamoed": prefs.block_chol_hamoed,
             },
+            "exceptions": [
+                {"id": e.id, "day": e.day.isoformat(), "start_time": str(e.start_time)[:5] if e.start_time else None,
+                 "end_time": str(e.end_time)[:5] if e.end_time else None, "kind": e.kind, "label": e.label}
+                for e in svc.settings.users.exceptions(app.user_id, app.container.clock.now().date() - timedelta(days=1),
+                                                       app.container.clock.now().date() + timedelta(days=365))
+            ],
             "rules": [
                 {"id": r.id, "weekday": r.weekday, "start_time": str(r.start_time)[:5], "end_time": str(r.end_time)[:5],
                  "kind": r.kind, "label": r.label}
@@ -76,6 +82,13 @@ def add_exception(data: DateExceptionIn, app: AppState = Depends(state)) -> dict
     with app.container.unit() as svc:
         ex = svc.settings.add_exception(app.user_id, data)
         return {"id": ex.id}
+
+
+@router.delete("/settings/exceptions/{exception_id}")
+def delete_exception(exception_id: int, app: AppState = Depends(state)) -> dict:
+    with app.container.unit() as svc:
+        svc.settings.delete_exception(app.user_id, exception_id)
+    return {"ok": True}
 
 
 @router.get("/tasks")

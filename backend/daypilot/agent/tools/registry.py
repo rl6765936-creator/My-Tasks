@@ -331,7 +331,10 @@ def build_tools(container: AppContainer) -> list[BaseTool]:
         end_time: str | None = None,
         label: str = "",
     ) -> str:
-        """Mark a specific date as unavailable (blocked) or with extra free time. Without times = the whole day."""
+        """One-time change for a specific date. blocked = busy then (an extra class, an appointment).
+        extra_available = free then, even if a fixed weekly rule (class, work) normally blocks it, e.g. a cancelled class.
+        Without times = the whole day. To undo a one-time change, find its id with get_settings and call
+        remove_date_exception."""
         data = DateExceptionIn(
             day=parse_date(day), kind=ExceptionKind(kind),
             start_time=time.fromisoformat(start_time) if start_time else None,

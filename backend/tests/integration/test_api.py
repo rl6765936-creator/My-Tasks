@@ -161,3 +161,15 @@ def test_exam_work_style_is_saved_and_shown(container):
     client.post(f"/api/chat/threads/{thread}/messages", json={"text": "מבחן בהיסטוריה בשבוע הבא, 10 שעות"})
     tasks = client.get("/api/tasks").json()
     assert tasks[0]["work_style"] == "exam"
+
+
+def test_one_time_exceptions_listed_and_removed(container):
+    client, _ = client_with(container, [])
+    created = client.post("/api/settings/exceptions", json={"day": day(2), "kind": "blocked", "start_time": "16:00",
+                                                           "end_time": "18:00", "label": "שיעור נוסף"})
+    ex_id = created.json()["id"]
+    listed = client.get("/api/me").json()["exceptions"]
+    assert [e["label"] for e in listed] == ["שיעור נוסף"] and listed[0]["start_time"] == "16:00"
+    assert client.delete(f"/api/settings/exceptions/{ex_id}").json() == {"ok": True}
+    assert client.get("/api/me").json()["exceptions"] == []
+    assert client.delete(f"/api/settings/exceptions/{ex_id}").status_code == 404

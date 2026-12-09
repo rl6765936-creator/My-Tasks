@@ -5,7 +5,7 @@ import { IconCalendar, IconCheck, IconClock, IconPlus, IconSettings, IconStar } 
 import { Card, ErrorBox, Spinner } from "../components/ui";
 import { applyLanguage } from "../i18n";
 import { api, ApiError, type Me } from "../lib/api";
-import { tList } from "../lib/format";
+import { fmtDate, tList, todayIso } from "../lib/format";
 
 const KINDS = ["class", "work", "commitment", "active_hours", "preferred_study"];
 
@@ -17,6 +17,7 @@ export default function SettingsPage() {
   const [quitMsg, setQuitMsg] = useState("");
   const [confirmQuit, setConfirmQuit] = useState(false);
   const [name, setName] = useState("");
+  const [oneTime, setOneTime] = useState({ day: todayIso(), kind: "blocked" as "blocked" | "extra_available", wholeDay: false, start_time: "16:00", end_time: "18:00", label: "" });
   const [prefs, setPrefs] = useState({ min_session_minutes: 60, max_session_minutes: 120, daily_max_minutes: 360 });
   const [rule, setRule] = useState({ weekday: 0, start_time: "09:00", end_time: "14:00", kind: "class", label: "" });
 
@@ -196,6 +197,63 @@ export default function SettingsPage() {
             </button>
           </div>
           <p className="mt-3 text-xs text-ink-soft">{t("settings.replanHint")}</p>
+        </Card>
+
+        <Card title={t("settings.oneTime")} icon={<IconCalendar size={18} />}>
+          {me.exceptions.length === 0 ? (
+            <p className="mb-4 text-sm text-ink-faint">{t("settings.oneTimeEmpty")}</p>
+          ) : (
+            <ul className="mb-4 flex flex-col gap-2">
+              {me.exceptions.map((ex) => (
+                <li key={ex.id} className={`flex items-center justify-between gap-2 rounded-2xl px-4 py-2.5 text-sm ${ex.kind === "blocked" ? "bg-sand-soft" : "bg-mint-soft"}`}>
+                  <span>
+                    {fmtDate(ex.day)} ·{" "}
+                    {ex.start_time ? <span dir="ltr">{ex.start_time}–{ex.end_time}</span> : t("settings.wholeDay")} ·{" "}
+                    {ex.kind === "blocked" ? t("settings.oneTimeBlocked") : t("settings.oneTimeFree")}
+                    {ex.label ? ` · ${ex.label}` : ""}
+                  </span>
+                  <button className="rounded-full p-1 text-ink-faint hover:bg-danger-soft hover:text-danger" aria-label={t("tasks.delete")} title={t("tasks.delete")}
+                    onClick={() => api.deleteException(ex.id).then(load).catch(setError)}>
+                    <IconPlus size={16} className="rotate-45" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <input type="date" className="input" value={oneTime.day} min={todayIso()} onChange={(e) => setOneTime({ ...oneTime, day: e.target.value })} />
+            <select className="input" value={oneTime.kind} onChange={(e) => setOneTime({ ...oneTime, kind: e.target.value as "blocked" | "extra_available" })}>
+              <option value="blocked">{t("settings.oneTimeBlocked")}</option>
+              <option value="extra_available">{t("settings.oneTimeFree")}</option>
+            </select>
+            {!oneTime.wholeDay && (
+              <>
+                <input type="time" className="input" value={oneTime.start_time} onChange={(e) => setOneTime({ ...oneTime, start_time: e.target.value })} />
+                <input type="time" className="input" value={oneTime.end_time} onChange={(e) => setOneTime({ ...oneTime, end_time: e.target.value })} />
+              </>
+            )}
+            <input className="input" placeholder={t("settings.oneTimeLabel")} maxLength={120} value={oneTime.label} onChange={(e) => setOneTime({ ...oneTime, label: e.target.value })} />
+            <label className="flex items-center gap-2 px-1 text-sm text-ink-soft">
+              <input type="checkbox" className="accent-teal" checked={oneTime.wholeDay} onChange={(e) => setOneTime({ ...oneTime, wholeDay: e.target.checked })} />
+              {t("settings.wholeDay")}
+            </label>
+            <button
+              className="btn-primary col-span-2"
+              onClick={() =>
+                api
+                  .addException({
+                    day: oneTime.day, kind: oneTime.kind, label: oneTime.label.trim(),
+                    start_time: oneTime.wholeDay ? null : oneTime.start_time,
+                    end_time: oneTime.wholeDay ? null : oneTime.end_time,
+                  })
+                  .then(() => { setOneTime({ ...oneTime, label: "" }); load(); })
+                  .catch(setError)
+              }
+            >
+              {t("settings.addRule")}
+            </button>
+          </div>
+          <p className="mt-3 text-xs text-ink-faint">{t("settings.oneTimeHint")} {t("settings.replanHint")}</p>
         </Card>
 
         <Card title={t("settings.quit")}>

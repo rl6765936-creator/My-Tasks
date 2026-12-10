@@ -26,6 +26,7 @@ from daypilot.domain.enums import (
     ProposalKind,
     ProposalStatus,
     SessionStatus,
+    TaskStatus,
     TaskType,
     WorkStyle,
 )
@@ -439,6 +440,66 @@ class ScheduleService:
             result.append(Alternative(key=key, description=description, resolves=missing == 0, missing_minutes=missing))
         result.sort(key=lambda a: (not a.resolves, a.missing_minutes))
         return [a for a in result if a.missing_minutes < base_missing]
+
+    # ================= עריכה ידנית בלוח השנה =================
+    # המשתמשת עצמה מזיזה, מוסיפה או מוחקת מפגש, ולכן השינוי נשמר מיד (זו ההחלטה שלה).
+    # מפגש שנערך ידנית ננעל, כדי שתכנון עתידי של העוזר לא יזיז אותו.
+    # שבת וחג חסומים תמיד. התנגשות עם שעות קבועות או מפגש אחר מותרת, ומוחזרת כאזהרה.
+
+    def _check_manual(self, user_id: int, start: datetime, end: datetime, ignore_session: int | None) -> list[dict]:
+        if start.tzinfo is None or end.tzinfo is None:
+            raise ValidationError("start and end must include a timezone offset")
+        if end <= start:
+            raise ValidationError("end must be after start")
+        if end - start > timedelta(hours=12):
+            raise ValidationError("a session can be at most 12 hours")
+        user = self._user(user_id)
+        first, last = to_local(start, user.timezone).date(), to_local(end, user.timezone).date()
+        window = [Interval(start, end)]
+        rest = list(self.rest_provider_for(user).blocked_intervals(first, last))
+        if total_minutes(window) != total_minutes(subtract(window, normalize(rest))):
+            raise ValidationError("this time falls on Shabbat or a holiday", reason="rest_time")
+        warnings: list[dict] = []
+        busy = self._availability(user, first, last, self._occurrences(user, self._snapshots(user.id), first, last)).busy
+        busy = subtract(normalize(busy), normalize(rest))
+        if total_minutes(window) != total_minutes(subtract(window, busy)):
+            warnings.append({"kind": "fixed_hours", "message": "overlaps fixed hours or a one-time busy time"})
+        titles = {t.id: t.title for t in self.tasks.list(user_id, statuses=None)}
+        for other in self.sessions.in_range(user_id, start, end):
+            if other.id != ignore_session and other.status == SessionStatus.PLANNED:
+                warnings.append({"kind": "session", "message": "overlaps another session",
+                                 "task_title": titles.get(other.task_id, "")})
+        return warnings
+
+    def _manual_session(self, user_id: int, session_id: int) -> ScheduledSession:
+        row = self.sessions.get(user_id, session_id)
+        if row is None:
+            raise NotFoundError(f"session {session_id} not found", session_id=session_id)
+        if row.status != SessionStatus.PLANNED:
+            raise ValidationError("only planned sessions can be edited", status=row.status)
+        return row
+
+    def add_manual_session(self, user_id: int, task_id: int, start: datetime, end: datetime) -> tuple[ScheduledSession, list[dict]]:
+        task = self.tasks.get(user_id, task_id)
+        if task is None:
+            raise NotFoundError(f"task {task_id} not found", task_id=task_id)
+        if task.status != TaskStatus.ACTIVE:
+            raise ValidationError("task is not active", status=task.status)
+        warnings = self._check_manual(user_id, start, end, None)
+        row = ScheduledSession(user_id=user_id, task_id=task_id, start=start, end=end, status=SessionStatus.PLANNED,
+                               locked=True, created_at=self.clock.now())
+        self.sessions.add_many([row])
+        return row, warnings
+
+    def move_manual_session(self, user_id: int, session_id: int, start: datetime, end: datetime) -> tuple[ScheduledSession, list[dict]]:
+        row = self._manual_session(user_id, session_id)
+        warnings = self._check_manual(user_id, start, end, session_id)
+        row.start, row.end, row.locked = start, end, True
+        return row, warnings
+
+    def delete_manual_session(self, user_id: int, session_id: int) -> None:
+        self._manual_session(user_id, session_id)
+        self.sessions.delete_ids(user_id, [session_id])
 
     # ================= החלת הצעה מאושרת =================
 

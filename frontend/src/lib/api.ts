@@ -41,6 +41,14 @@ export interface SessionItem {
   locked?: boolean;
 }
 
+export interface SessionEdit {
+  id: number;
+  task_id: number;
+  start: string;
+  end: string;
+  warnings: { kind: "fixed_hours" | "session"; message: string; task_title?: string }[];
+}
+
 export interface CalendarDay {
   date: string;
   weekday: number;
@@ -225,6 +233,11 @@ export const api = {
   completeTask: (id: number) => request<TaskView>(`/api/tasks/${id}/complete`, { method: "POST" }),
   reopenTask: (id: number) => request<TaskView>(`/api/tasks/${id}/reopen`, { method: "POST" }),
   deleteTask: (id: number) => request<{ ok: boolean }>(`/api/tasks/${id}`, { method: "DELETE" }),
+  addSession: (data: { task_id: number; start: string; end: string }) =>
+    request<SessionEdit>("/api/sessions", { method: "POST", body: JSON.stringify(data) }),
+  moveSession: (id: number, data: { start: string; end: string }) =>
+    request<SessionEdit>(`/api/sessions/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+  deleteSession: (id: number) => request<{ ok: boolean }>(`/api/sessions/${id}`, { method: "DELETE" }),
   calendar: (start: string, end: string) => request<CalendarData>(`/api/calendar?start=${start}&end=${end}`),
   dashboard: () => request<Dashboard>("/api/dashboard"),
   progress: (days = 14) => request<Progress>(`/api/progress?days=${days}`),

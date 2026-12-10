@@ -9,7 +9,7 @@ $shell   = New-Object -ComObject WScript.Shell
 $s = $shell.CreateShortcut($link)
 $s.TargetPath       = $target
 $s.WorkingDirectory = $PSScriptRoot
-$s.WindowStyle      = 7                                   # the small starter window stays minimized
+$s.WindowStyle      = 1                                   # normal window, so messages can be read
 $s.IconLocation     = (Join-Path $PSScriptRoot "assets\my-tasks.ico") + ",0"
 $s.Description      = "My Tasks - start and open"
 $s.Save()
